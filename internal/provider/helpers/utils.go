@@ -23,7 +23,6 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
-	"regexp"
 	"strings"
 	"time"
 
@@ -154,13 +153,6 @@ func GetControllersOutOfSyncCount(ctx context.Context, client *sdwan.Client) (in
 // prefix covers every observed form; a practitioner's cleartext secret beginning
 // with "$CRYPT" is not a realistic configuration.
 const encryptedValueMarker = "$CRYPT"
-
-var uuidRegex = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
-
-// IsUUID reports whether s is a UUID, the format of SD-WAN Manager parcel IDs.
-func IsUUID(s string) bool {
-	return uuidRegex.MatchString(s)
-}
 
 // IsEncryptedValue reports whether v is a Catalyst SD-WAN Manager masked
 // secret (e.g. "$CRYPT_CLUSTER$abc==$def==" or "$CRYPT$abc="). Such values must

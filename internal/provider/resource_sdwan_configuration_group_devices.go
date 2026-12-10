@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -350,6 +351,13 @@ func (r *ConfigurationGroupDevicesResource) getDeviceVariableTypes(ctx context.C
 	return varTypes, refs
 }
 
+var uuidRegex = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+// isUUID reports whether s is a UUID, the format of SD-WAN Manager parcel IDs.
+func isUUID(s string) bool {
+	return uuidRegex.MatchString(s)
+}
+
 // referenceTarget is a feature profile and the type of parcel in it that a reference variable
 // names, e.g. the route policies of a service profile.
 type referenceTarget struct {
@@ -443,7 +451,7 @@ func (r *ConfigurationGroupDevicesResource) withReferenceIDs(data ConfigurationG
 		device.Variables = slices.Clone(device.Variables)
 		for j, variable := range device.Variables {
 			targets, value := refs[variable.Name.ValueString()], variable.Value.ValueString()
-			if len(targets) == 0 || variable.Value.IsNull() || variable.Value.IsUnknown() || helpers.IsUUID(value) {
+			if len(targets) == 0 || variable.Value.IsNull() || variable.Value.IsUnknown() || isUUID(value) {
 				continue
 			}
 			id, err := referenceID(variable.Name.ValueString(), value, targets, parcels)
@@ -475,7 +483,7 @@ func (r *ConfigurationGroupDevicesResource) withReferenceNames(ctx context.Conte
 	}
 	needsName := func(deviceId string, variable ConfigurationGroupDevicesDevicesVariables) bool {
 		value, name := variable.Value.ValueString(), originalValue(deviceId, variable.Name.ValueString())
-		return helpers.IsUUID(value) && name != "" && name != value && !helpers.IsUUID(name)
+		return isUUID(value) && name != "" && name != value && !isUUID(name)
 	}
 
 	if original == nil || !slices.ContainsFunc(data.Devices, func(device ConfigurationGroupDevicesDevices) bool {
